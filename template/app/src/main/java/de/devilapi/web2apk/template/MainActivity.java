@@ -1,10 +1,12 @@
 package de.devilapi.web2apk.template;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.content.res.TypedArray;
@@ -29,6 +31,8 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.GeolocationPermissions;
+import android.webkit.PermissionRequest;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -49,6 +53,8 @@ import java.util.List;
 
 public class MainActivity extends Activity {
     private static final int REQUEST_FILES = 1;
+    private static final int REQUEST_MEDIA = 2;
+    private static final int REQUEST_LOCATION = 3;
     private static final int MENU_RELOAD = 1;
     private static final int LEGACY_IMMERSIVE_FLAGS = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
             | View.SYSTEM_UI_FLAG_FULLSCREEN
@@ -58,6 +64,7 @@ public class MainActivity extends Activity {
             | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
 
     private WebView webView;
+    private ChromeClient chromeClient;
     private FrameLayout root;
     private ProgressBar progressBar;
     private View errorView;
@@ -80,6 +87,9 @@ public class MainActivity extends Activity {
     private String failedUrl;
 
     private ValueCallback<Uri[]> filesCallback;
+    private PermissionRequest pendingPermissionRequest;
+    private String pendingGeolocationOrigin;
+    private GeolocationPermissions.Callback pendingGeolocationCallback;
     private View videoView;
     private WebChromeClient.CustomViewCallback videoCallback;
 
@@ -202,7 +212,8 @@ public class MainActivity extends Activity {
         }
 
         webView.setWebViewClient(new Client());
-        webView.setWebChromeClient(new ChromeClient());
+        chromeClient = new ChromeClient();
+        webView.setWebChromeClient(chromeClient);
         downloads = new Downloads(this, webView);
         downloads.attach();
     }
@@ -353,6 +364,11 @@ public class MainActivity extends Activity {
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri uri = request.getUrl();
             String scheme = uri.getScheme();
+            // about:, blob: and data: navigations only resolve inside the
+            // page; handing them to the system fails silently.
+            if ("about".equals(scheme) || "blob".equals(scheme) || "data".equals(scheme)) {
+                return false;
+            }
             if (!"http".equals(scheme) && !"https".equals(scheme)) {
                 openExternally(uri);
                 return true;
@@ -460,6 +476,70 @@ public class MainActivity extends Activity {
             videoCallback.onCustomViewHidden();
             videoCallback = null;
         }
+
+        @Override
+        public void onPermissionRequest(PermissionRequest request) {
+            List<String> needed = new ArrayList<>();
+            for (String resource : request.getResources()) {
+                String permission = permissionFor(resource);
+                if (permission != null
+                        && checkSelfPermission(permission)
+                                != PackageManager.PERMISSION_GRANTED
+                        && !needed.contains(permission)) {
+                    needed.add(permission);
+                }
+            }
+            if (needed.isEmpty()) {
+                resolvePermissionRequest(request);
+                return;
+            }
+            pendingPermissionRequest = request;
+            requestPermissions(needed.toArray(new String[0]), REQUEST_MEDIA);
+        }
+
+        @Override
+        public void onGeolocationPermissionsShowPrompt(String origin,
+                GeolocationPermissions.Callback callback) {
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                    == PackageManager.PERMISSION_GRANTED) {
+                callback.invoke(origin, true, false);
+                return;
+            }
+            pendingGeolocationOrigin = origin;
+            pendingGeolocationCallback = callback;
+            requestPermissions(
+                    new String[] {Manifest.permission.ACCESS_FINE_LOCATION},
+                    REQUEST_LOCATION);
+        }
+
+        /** Grants the requested resources the app already holds permission for, or denies. */
+        private void resolvePermissionRequest(PermissionRequest request) {
+            List<String> granted = new ArrayList<>();
+            for (String resource : request.getResources()) {
+                String permission = permissionFor(resource);
+                if (permission != null
+                        && checkSelfPermission(permission)
+                                == PackageManager.PERMISSION_GRANTED) {
+                    granted.add(resource);
+                }
+            }
+            if (granted.isEmpty()) {
+                request.deny();
+            } else {
+                request.grant(granted.toArray(new String[0]));
+            }
+        }
+
+        /** Android permission for a WebView resource, or null if unknown. */
+        private static String permissionFor(String resource) {
+            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
+                return Manifest.permission.CAMERA;
+            }
+            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
+                return Manifest.permission.RECORD_AUDIO;
+            }
+            return null;
+        }
     }
 
     @Override
@@ -470,6 +550,29 @@ public class MainActivity extends Activity {
         }
         filesCallback.onReceiveValue(pickedFiles(resultCode, data));
         filesCallback = null;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions,
+            int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_MEDIA && pendingPermissionRequest != null) {
+            PermissionRequest request = pendingPermissionRequest;
+            pendingPermissionRequest = null;
+            // Grants whatever the user allowed, denies when nothing was.
+            // (Do not re-enter onPermissionRequest: a denied permission
+            // would prompt again.)
+            chromeClient.resolvePermissionRequest(request);
+            return;
+        }
+        if (requestCode == REQUEST_LOCATION && pendingGeolocationCallback != null) {
+            GeolocationPermissions.Callback callback = pendingGeolocationCallback;
+            pendingGeolocationCallback = null;
+            boolean allowed = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                    == PackageManager.PERMISSION_GRANTED;
+            callback.invoke(pendingGeolocationOrigin, allowed, false);
+            pendingGeolocationOrigin = null;
+        }
     }
 
     private static Uri[] pickedFiles(int resultCode, Intent data) {
@@ -504,6 +607,18 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         webView.saveState(outState);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (webView != null) {
+            ViewGroup parent = (ViewGroup) webView.getParent();
+            if (parent != null) {
+                parent.removeView(webView);
+            }
+            webView.destroy();
+        }
+        super.onDestroy();
     }
 
     @Override

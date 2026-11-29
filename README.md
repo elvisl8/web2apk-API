@@ -10,9 +10,9 @@ Turn a website into an installable Android app. web2apk is a Flutter app that bu
 
 ## Download
 
-**Web:** use it in the browser at [https://elvisl8.github.io/web2apk/](https://elvisl8.github.io/web2apk-API/) (newest development build: [https://elvisl8.github.io/web2apk/dev/](https://elvisl8.github.io/web2apk-API/dev/)).
+**Web:** use it in the browser at [https://elvisl8.github.io/web2apk-API/](https://elvisl8.github.io/web2apk-API/) (newest development build: [https://elvisl8.github.io/web2apk-API/dev/](https://elvisl8.github.io/web2apk-API/dev/)).
 
-**Apps:** grab a build from the [Releases] [https://github.com/elvisl8/web2apk/releases](https://github.com/elvisl8/web2apk-API/releases) page (`N` is the build number):
+**Apps:** grab a build from the [Releases](https://github.com/elvisl8/web2apk-API/releases) page (`N` is the build number):
 
 - `web2apk-dev-N-android.apk` - Android 7.0+
 - `web2apk-dev-N-linux-x64.tar.gz` - Linux (extract and run `web2apk`; the file picker needs `zenity`)
@@ -53,7 +53,7 @@ Open the key icon in the generator's app bar to see your signing key's SHA-256 f
 
 ### Web notes
 
-- The web key is stored per browser **and** per origin. `devilapi.github.io` is shared with other GitHub Pages apps, so clearing that site's data, or another app on the origin clearing its storage, deletes the key. Back it up.
+- The web key is stored per browser **and** per origin. `elvisl8.github.io` is shared with other GitHub Pages apps, so clearing that site's data, or another app on the origin clearing its storage, deletes the key. Back it up.
 - Open only one tab on your first visit, so two tabs do not each create a key.
 - Self-hosting the web build needs HTTPS (WebCrypto requires a secure context).
 
@@ -78,11 +78,11 @@ Tests that verify generated APKs use `apksigner`, `aapt2` and `zipalign` from th
 
 ## Maintainer: releases and CI
 
-Every push to `master` runs `.github/workflows/dev-release.yml`: it tests, builds Android, iOS, Linux, Windows, macOS and the web app, and publishes a prerelease `dev-N` with all files plus `SHA256SUMS.txt`. The web app of the newest dev build is deployed to https://devilapi.github.io/web2apk/dev/.
+Every push to `master` runs `.github/workflows/dev-release.yml`: it tests, builds Android, iOS, Linux, Windows, macOS and the web app, and publishes a prerelease `dev-N` with all files plus `SHA256SUMS.txt`. The web app of the newest dev build is deployed to https://elvisl8.github.io/web2apk-API/dev/.
 
 Android version codes come from the workflow run number. Do not rename or recreate `dev-release.yml`: the counter would restart and new builds would count as downgrades.
 
-To make a full release, run **Actions -> Release -> Run workflow** (`.github/workflows/release.yml`) with a version like `2.1.0`. It copies the files of the newest `dev-N` build (or the one you name) into a release `v2.1.0`, so it ships exactly the binaries CI tested, and republishes the web app at https://devilapi.github.io/web2apk/. Bump `version:` in `pubspec.yaml` first so the apps report the same version. Release the newest dev build: `github.token` cannot tag an older commit whose workflow files differ from master's. One-time setup: Settings -> Pages -> Source: **GitHub Actions**.
+To make a full release, run **Actions -> Release -> Run workflow** (`.github/workflows/release.yml`) with a version like `2.1.0`. It copies the files of the newest `dev-N` build (or the one you name) into a release `v2.1.0`, so it ships exactly the binaries CI tested, and republishes the web app at https://elvisl8.github.io/web2apk-API/. Bump `version:` in `pubspec.yaml` first so the apps report the same version. Release the newest dev build: `github.token` cannot tag an older commit whose workflow files differ from master's. One-time setup: Settings -> Pages -> Source: **GitHub Actions**.
 
 The Android APK is signed with your own key, supplied through repository secrets. Without them CI signs with a debug key (the release notes say so), and users must uninstall debug-signed builds before installing release-signed ones. Create a keystore with JDK 17-21:
 

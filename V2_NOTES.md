@@ -12,7 +12,7 @@ Extras: **My apps** (one-tap regenerate with the same package ID, which installs
    `keytool -genkeypair -v -keystore release.jks -keyalg RSA -keysize 4096 -validity 36500 -alias web2apk`
    Add these repo secrets: `ANDROID_KEYSTORE_BASE64` (from `base64 -w0 release.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. **Back up `release.jks`.** Without these secrets, CI signs with a debug key and says so in the release notes.
 3. Settings → Pages → Source: **GitHub Actions**.
-4. Every push to `master` creates a `dev-N` prerelease (Android, Linux, Windows, macOS, web zip) and deploys the web version to `devilapi.github.io/web2apk/dev/`. Untick "pre-release" on a release and it goes live at `/web2apk/`. The workflows are adapted from stonerspots.
+4. Every push to `master` creates a `dev-N` prerelease (Android, Linux, Windows, macOS, web zip) and deploys the web version to `elvisl8.github.io/web2apk-API/dev/`. Untick "pre-release" on a release and it goes live at `/web2apk-API/`. The workflows are adapted from stonerspots.
 
 ## Verified
 - About 110 VM tests and 49 Chrome tests, including Google's `apksigner` and `aapt2` checks, and a test that web and native produce byte-identical APKs.
@@ -36,7 +36,7 @@ Extras: **My apps** (one-tap regenerate with the same package ID, which installs
 
 ## Known limits
 - Two apps from the same domain get the same default package ID, so the second replaces the first unless you change the ID.
-- On the web, the key lives in browser storage for `devilapi.github.io`. Clearing that site's data loses it, so back it up.
+- On the web, the key lives in browser storage for `elvisl8.github.io`. Clearing that site's data loses it, so back it up.
 - First build on the web takes about 10 s (key creation).
 
 ## Leftovers

@@ -1,0 +1,3 @@
+# Force LF line endings: a Windows push can otherwise turn scripts CRLF
+# and strip their executable bit, which breaks CI jobs that run them.
+* text=auto eol=lf
