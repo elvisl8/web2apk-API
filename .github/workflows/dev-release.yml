@@ -52,7 +52,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - name: Build template
-        run: scripts/build_template.sh
+        run: bash scripts/build_template.sh
       - uses: actions/upload-artifact@v4
         with:
           name: template-apk
@@ -188,7 +188,7 @@ jobs:
           # base href stays "/"; the Pages workflow rewrites it for its sub-path
           flutter pub get
           flutter build web --wasm --release --build-number="$BUILD_NUMBER"
-          tool/web_cache_bust.sh build/web "$BUILD_NUMBER"
+          bash tool/web_cache_bust.sh build/web "$BUILD_NUMBER"
           mkdir -p dist
           (cd build/web && zip -qr "../../dist/web2apk-${TAG}-web.zip" .)
       - uses: actions/upload-artifact@v4

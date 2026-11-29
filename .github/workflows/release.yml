@@ -113,7 +113,7 @@ jobs:
           fi
           notes="web2apk ${VERSION} (build ${build}, from ${DEV_TAG}).
 
-          Use it in the browser at https://devilapi.github.io/web2apk/ or download it for your device below.
+          Use it in the browser at https://elvisl8.github.io/web2apk-API/ or download it for your device below.
           - Android: web2apk-${TAG}-android.apk
           - Windows: web2apk-${TAG}-windows-x64.zip
           - macOS: web2apk-${TAG}-macos.zip (unsigned: right-click -> Open the first time)
