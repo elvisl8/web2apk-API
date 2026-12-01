@@ -20,8 +20,9 @@ import 'my_apps_page.dart';
 import 'result_page.dart';
 import 'snack.dart';
 
-const _credit = 'Made by devilAPI with <3';
-const _repoUrl = 'https://github.com/devilAPI/web2apk';
+const _credit = 'Made by elvisl8 with <3';
+const _appVersion = '2.2.1';
+const _repoUrl = 'https://github.com/elvisl8/web2apk-API';
 const _defaultColor = Color(0xFF2196F3);
 
 /// An image file picked by the user.
@@ -304,6 +305,7 @@ class _GeneratorPageState extends State<GeneratorPage> {
     showAboutDialog(
       context: context,
       applicationName: 'web2apk',
+      applicationVersion: _appVersion,
       applicationLegalese: '$_credit\n$_repoUrl',
       children: [
         const SizedBox(height: 16),

@@ -287,7 +287,7 @@ void main() {
     await pumpPage(tester, FakeActions());
     await tester.tap(find.byTooltip('About'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Made by devilAPI with <3'), findsOneWidget);
+    expect(find.textContaining('Made by elvisl8 with <3'), findsOneWidget);
   });
 
   testWidgets('every build loads the key again (no stale key after restore)', (
